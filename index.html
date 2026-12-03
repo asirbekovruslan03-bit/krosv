@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кроссворд «Древний Китай»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+  --ground: #0A4F2A; --deep: #06361C; --cream: #EAE4D7; --paper: #FFFFFF;
+  --ink: #0A2E1A; --bad: #C8352B; --good: #1E8F4E;
+  --display: "Oswald", Impact, "Arial Narrow", sans-serif;
+  --body: "Inter", system-ui, -apple-system, Arial, sans-serif;
+  --cell: 34px;
+}
+body { margin: 0; background: var(--ground); color: var(--cream); font-family: var(--body); font-size: 15px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { margin-bottom: 22px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 7vw, 64px); line-height: .95; margin: 0; letter-spacing: -.5px; text-transform: uppercase; }
+.layout { display: flex; justify-content: center; }
+.board-col { width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(260px, 360px); gap: 28px; align-items: start; justify-content: center; }
+.side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); min-width: 0; }
+@media (max-width: 820px) { .board-col { grid-template-columns: minmax(0, 1fr); gap: 14px; } .side { position: static; order: -1; } }
+.current { background: var(--cream); color: var(--ink); border-radius: 10px; padding: 12px 14px; min-height: 48px; display: flex; gap: 10px; align-items: baseline; }
+.current b { font-family: var(--display); font-size: 18px; color: var(--ground); white-space: nowrap; }
+.scroller { overflow-x: auto; padding-bottom: 4px; }
+.grid { display: grid; gap: 2px; width: max-content; }
+.cell { position: relative; width: var(--cell); height: var(--cell); }
+.cell.block { visibility: hidden; }
+.cell input { width: 100%; height: 100%; box-sizing: border-box; border: 0; border-radius: 3px; text-align: center; padding: 4px 0 0; font: 700 calc(var(--cell) * .5) var(--display); text-transform: uppercase; background: var(--paper); color: var(--ink); caret-color: transparent; outline: none; }
+.cell.inword input { background: #F6EFD9; }
+.cell.active input { background: var(--cream); box-shadow: inset 0 0 0 3px var(--deep); }
+.cell.wrong input { color: var(--bad); background: #FBE3E0; }
+.cell.right input { color: var(--good); }
+.cell .num { position: absolute; top: 1px; left: 3px; font: 600 calc(var(--cell) * .27) var(--body); color: var(--ink); opacity: .7; pointer-events: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.actions button { border: 2px solid var(--cream); background: transparent; color: var(--cream); border-radius: 999px; padding: 9px 16px; font: 600 14px var(--body); cursor: pointer; }
+.actions button.primary { background: var(--cream); color: var(--ground); }
+.actions button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+.progress { margin-top: 14px; opacity: .9; }
+.status { margin-top: 10px; font-family: var(--display); font-size: 22px; min-height: 30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Древний Китай</h1></header>
+  <div class="layout">
+    <div class="board-col">
+      <div class="scroller"><div class="grid" id="grid"></div></div>
+      <aside class="side">
+        <div class="current" id="current"><b></b><span></span></div>
+        <div class="actions">
+          <button type="button" class="primary" id="btn-check">Проверить</button>
+          <button type="button" id="btn-clear">Очистить</button>
+        </div>
+        <div class="progress" id="progress"></div>
+        <div class="status" id="status" aria-live="polite"></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"w": 15, "h": 16, "words": [{"n": 1, "dir": "D", "row": 0, "col": 6, "ans": "БУДДИЗМ", "clue": "Религия, пришедшая в Китай по Шёлковому пути"}, {"n": 2, "dir": "D", "row": 0, "col": 8, "ans": "ЧЖОУ", "clue": "Династия «Мандата Неба», эпоха великих мудрецов"}, {"n": 3, "dir": "D", "row": 0, "col": 12, "ans": "КОМПАС", "clue": "Магнитная «ложка», указывающая на юг"}, {"n": 4, "dir": "D", "row": 1, "col": 1, "ans": "КОЧЕВНИКИ", "clue": "От кого защищала Великая стена"}, {"n": 5, "dir": "A", "row": 2, "col": 0, "ans": "ПОРОХ", "clue": "Изобретение китайских алхимиков около IX века"}, {"n": 6, "dir": "A", "row": 2, "col": 6, "ans": "ДАОСИЗМ", "clue": "Учение Лао-цзы о жизни в согласии с путём природы"}, {"n": 7, "dir": "D", "row": 3, "col": 14, "ans": "ХАНЬ", "clue": "Династия «золотого века» (206 г. до н. э. - 220 г. н. э.)"}, {"n": 8, "dir": "A", "row": 4, "col": 0, "ans": "ИЕРОГЛИФ", "clue": "Знак китайского письма, обозначающий слог и смысл"}, {"n": 9, "dir": "A", "row": 4, "col": 9, "ans": "БУМАГА", "clue": "Изобретение, которое Цай Лунь усовершенствовал около 105 г. н. э."}, {"n": 10, "dir": "A", "row": 6, "col": 0, "ans": "ЯНЦЗЫ", "clue": "Вторая великая река Китая, на юге выращивали рис"}, {"n": 11, "dir": "D", "row": 6, "col": 10, "ans": "САМАРКАНД", "clue": "Город на Шёлковом пути между Тянь-Шанем и Римом"}, {"n": 12, "dir": "D", "row": 7, "col": 7, "ans": "ДИНАСТИЯ", "clue": "Правящий род: Ся, Шан, Чжоу, Цинь, Хань"}, {"n": 13, "dir": "A", "row": 8, "col": 1, "ans": "КОНФУЦИЙ", "clue": "Мудрец (551-479 до н. э.), учивший уважать старших и соблюдать порядок"}, {"n": 14, "dir": "A", "row": 8, "col": 10, "ans": "МИН", "clue": "Поздняя династия, построившая самые известные кирпичные участки стены"}, {"n": 15, "dir": "D", "row": 10, "col": 2, "ans": "ФАРФОР", "clue": "Хрупкий товар, который вместе с шёлком и чаем везли на запад"}, {"n": 16, "dir": "D", "row": 10, "col": 4, "ans": "ХУАНХЭ", "clue": "Великая «Жёлтая» река, в долине которой родилась китайская цивилизация"}, {"n": 17, "dir": "A", "row": 10, "col": 6, "ans": "ШАН", "clue": "Династия, при которой появились бронза и первые иероглифы"}, {"n": 18, "dir": "A", "row": 10, "col": 10, "ans": "РИМ", "clue": "Конечная западная точка Шёлкового пути"}, {"n": 19, "dir": "D", "row": 11, "col": 0, "ans": "СТЕНА", "clue": "Великая китайская... длиной 21 196 км"}, {"n": 20, "dir": "A", "row": 12, "col": 0, "ans": "ТЕРРАКОТОВАЯ", "clue": "Глиняная армия из 8000+ воинов у гробницы императора"}]};
+const W = DATA.w, H = DATA.h;
+const norm = s => s.toUpperCase().replace("Ё", "Е");
+const cells = {};
+DATA.words.forEach((w, wi) => {
+  w.id = wi; w.cells = [];
+  for (let k = 0; k < w.ans.length; k++) {
+    const r = w.row + (w.dir === "D" ? k : 0), c = w.col + (w.dir === "A" ? k : 0), key = r + "," + c;
+    cells[key] = cells[key] || { r, c, ans: w.ans[k], words: {} };
+    cells[key].words[w.dir] = w; w.cells.push(key);
+  }
+});
+const gridEl = document.getElementById("grid");
+function sizeGrid() {
+  const wrapW = document.querySelector(".wrap").clientWidth - 32;
+  const avail = window.innerWidth > 820 ? Math.min(wrapW - 388, 600) : Math.min(wrapW, 600);
+  const cell = Math.max(18, Math.min(36, Math.floor((avail - (W - 1) * 2) / W)));
+  document.documentElement.style.setProperty("--cell", cell + "px");
+}
+gridEl.style.gridTemplateColumns = `repeat(${W}, var(--cell))`;
+const startNums = {};
+DATA.words.forEach(w => startNums[w.row + "," + w.col] = w.n);
+for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+  const key = r + "," + c, d = document.createElement("div");
+  d.className = "cell";
+  if (!cells[key]) { d.classList.add("block"); gridEl.appendChild(d); continue; }
+  const inp = document.createElement("input");
+  inp.id = "c-" + r + "-" + c; inp.maxLength = 2; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "characters"); inp.spellcheck = false;
+  inp.setAttribute("aria-label", "Клетка " + (r + 1) + ", " + (c + 1));
+  d.appendChild(inp);
+  if (startNums[key]) { const n = document.createElement("span"); n.className = "num"; n.textContent = startNums[key]; d.appendChild(n); }
+  cells[key].el = d; cells[key].input = inp;
+  inp.addEventListener("focus", () => { const w = (cur && cur.cells.includes(key)) ? cur : (cells[key].words[dir] || Object.values(cells[key].words)[0]); select(w, key, true); });
+  inp.addEventListener("mousedown", e => { if (curKey === key && cells[key].words.A && cells[key].words.D) { e.preventDefault(); dir = dir === "A" ? "D" : "A"; select(cells[key].words[dir], key); } });
+  inp.addEventListener("input", () => {
+    const v = inp.value.replace(/[^А-Яа-яЁё]/g, "");
+    inp.value = v ? norm(v[v.length - 1]) : "";
+    mark(key, null);
+    if (inp.value) move(1);
+    update();
+  });
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Backspace" && !inp.value) { e.preventDefault(); move(-1, true); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); step(0, 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); step(0, -1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); step(1, 0); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); step(-1, 0); }
+  });
+  gridEl.appendChild(d);
+}
+let cur = null, curKey = null, dir = "A";
+function select(w, key, fromFocus) {
+  cur = w; dir = w.dir; curKey = key || w.cells[0];
+  document.querySelectorAll(".cell.inword, .cell.active").forEach(e => e.classList.remove("inword", "active"));
+  w.cells.forEach(k => cells[k].el.classList.add("inword"));
+  cells[curKey].el.classList.add("active");
+  if (!fromFocus) cells[curKey].input.focus();
+  const box = document.getElementById("current");
+  box.querySelector("b").textContent = w.n + (w.dir === "A" ? " → " : " ↓ ");
+  const ok = w.cells.every(k => cells[k].input.value === norm(cells[k].ans));
+  box.querySelector("span").textContent = w.clue + "?" + (ok ? " ✓" : "");
+}
+function move(delta, erase) {
+  const i = cur.cells.indexOf(curKey) + delta;
+  if (i < 0 || i >= cur.cells.length) return;
+  const k = cur.cells[i];
+  if (erase) { cells[k].input.value = ""; mark(k, null); update(); }
+  curKey = k; select(cur, k);
+}
+function step(dr, dc) {
+  const c = cells[curKey]; let r = c.r + dr, cc = c.c + dc;
+  while (r >= 0 && r < H && cc >= 0 && cc < W) {
+    const k = r + "," + cc;
+    if (cells[k]) { const want = dr ? "D" : "A"; select(cells[k].words[want] || Object.values(cells[k].words)[0], k); return; }
+    r += dr; cc += dc;
+  }
+}
+function mark(k, state) { cells[k].el.classList.remove("wrong", "right"); if (state) cells[k].el.classList.add(state); }
+function update() {
+  let solved = 0;
+  DATA.words.forEach(w => { if (w.cells.every(k => cells[k].input.value === norm(cells[k].ans))) solved++; });
+  document.getElementById("progress").textContent = `Разгадано слов: ${solved} из ${DATA.words.length}`;
+  const st = document.getElementById("status");
+  if (solved === DATA.words.length) { st.textContent = "Кроссворд разгадан!"; Object.keys(cells).forEach(k => mark(k, "right")); }
+  else if (st.textContent.startsWith("Кроссворд")) st.textContent = "";
+}
+document.getElementById("btn-check").addEventListener("click", () => {
+  let wrong = 0, empty = 0;
+  Object.keys(cells).forEach(k => {
+    const v = cells[k].input.value;
+    if (!v) { empty++; mark(k, null); } else if (v === norm(cells[k].ans)) mark(k, "right"); else { wrong++; mark(k, "wrong"); }
+  });
+  update();
+  if (wrong || empty) document.getElementById("status").textContent = wrong ? `Ошибок: ${wrong}. Они отмечены красным.` : `Ошибок нет, осталось пустых клеток: ${empty}`;
+});
+let clearArmed = false;
+document.getElementById("btn-clear").addEventListener("click", e => {
+  if (!clearArmed) { clearArmed = true; e.target.textContent = "Точно очистить?"; setTimeout(() => { clearArmed = false; e.target.textContent = "Очистить"; }, 3000); return; }
+  clearArmed = false; e.target.textContent = "Очистить";
+  Object.keys(cells).forEach(k => { cells[k].input.value = ""; mark(k, null); });
+  document.getElementById("status").textContent = ""; update();
+});
+sizeGrid(); window.addEventListener("resize", sizeGrid);
+update();
+select(DATA.words.find(w => w.dir === "A"), null, true);
+</script>
+</body>
+</html>
